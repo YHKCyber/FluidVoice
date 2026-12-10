@@ -29,7 +29,7 @@ struct AnalyticsPrivacyView: View {
 
             FluidScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    self.sectionTitle("Always collected")
+                    self.sectionTitle("When analytics is enabled")
                     self.bullet("A random installation ID, app version, the operating-system label macOS, and basic hardware info.")
                     self.bullet("One active-use signal per local day after you interact with the app, buffered on this Mac and sent weekly. With detailed analytics on, it is sent the next day together with that day's totals.")
                     self.bullet("Beta builds also send one daily aggregate of ASR and Fluid Intelligence timing distributions, including macOS version. No individual timing samples are sent.")
@@ -56,6 +56,8 @@ struct AnalyticsPrivacyView: View {
                     self.sectionTitle("Control")
                     self.bullet("You can disable detailed analytics anytime in Settings → Share Detailed Anonymous Analytics.")
                     self.bullet("Disabling detailed analytics securely removes its queued and aggregated data from this Mac. Daily activity and beta timing summaries remain enabled.")
+                    self.bullet("You can turn off all analytics in Settings → Share Anonymous Analytics. Nothing is sent, and anything not yet sent is deleted.")
+                    self.bullet("Settings → Anonymous Installation ID → Delete ID removes the installation ID and unsent data from this Mac.")
                 }
                 .padding(.vertical, 6)
             }

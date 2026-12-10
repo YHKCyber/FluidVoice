@@ -1556,6 +1556,15 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    /// Master analytics switch (default: ON). When off, nothing is recorded or sent and no install ID is created.
+    var shareAnalytics: Bool {
+        get { self.defaults.object(forKey: Keys.shareAnalytics) as? Bool ?? true }
+        set {
+            objectWillChange.send()
+            self.defaults.set(newValue, forKey: Keys.shareAnalytics)
+        }
+    }
+
     var privateAIInterestCaptured: Bool {
         get { self.defaults.bool(forKey: Keys.privateAIInterestCaptured) }
         set {
@@ -6299,6 +6308,7 @@ private extension SettingsStore {
         static let verifiedProviderFingerprints = "VerifiedProviderFingerprints"
         static let verifiedPrivateAIModelFingerprints = "VerifiedPrivateAIModelFingerprints"
         static let shareAnonymousAnalytics = "ShareAnonymousAnalytics"
+        static let shareAnalytics = "ShareAnalytics"
         static let privateAIInterestCaptured = "PrivateAIProviderInterestCaptured"
         static let hotkeyShortcutKey = "HotkeyShortcutKey"
         static let primaryDictationShortcutsKey = "PrimaryDictationShortcuts"

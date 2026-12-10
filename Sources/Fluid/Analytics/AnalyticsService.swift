@@ -26,7 +26,28 @@ final class AnalyticsService {
             detailedConsentGeneration: consentGeneration
         )
         Task.detached(priority: .background) { [core] in
-            await core.setDetailedAnalyticsEnabled(context: context)
+            await core.restart(context: context, discardingStoredData: false)
+        }
+    }
+
+    /// Turning analytics off stops all recording and uploads and deletes everything not yet sent.
+    func setAnalyticsEnabled(_ enabled: Bool) {
+        self.restart(discardingStoredData: !enabled)
+    }
+
+    /// Deletes this install's ID and everything not yet sent. A new ID is created only while analytics is on.
+    func deleteAnonymousID() {
+        AnalyticsIdentityStore.shared.reset()
+        self.restart(discardingStoredData: true)
+    }
+
+    private func restart(discardingStoredData: Bool) {
+        let context = Self.context(
+            detailedAnalyticsEnabled: SettingsStore.shared.shareDetailedAnalytics,
+            detailedConsentGeneration: self.detailedConsentGate.advance()
+        )
+        Task.detached(priority: .background) { [core] in
+            await core.restart(context: context, discardingStoredData: discardingStoredData)
         }
     }
 
@@ -223,11 +244,13 @@ final class AnalyticsService {
         detailedConsentGeneration: UInt64
     ) -> AnalyticsContext {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
+        // With analytics off, an unconfigured config stops every record and upload path, and no ID is created.
+        let enabled = SettingsStore.shared.shareAnalytics
         return AnalyticsContext(
             detailedAnalyticsEnabled: detailedAnalyticsEnabled,
             detailedConsentGeneration: detailedConsentGeneration,
-            config: AnalyticsConfig.fromBundle(),
-            distinctID: AnalyticsIdentityStore.shared.anonymousInstallID,
+            config: enabled ? AnalyticsConfig.fromBundle() : AnalyticsConfig(postHogApiKey: "", postHogHost: AnalyticsConfig.defaultEUHost),
+            distinctID: enabled ? AnalyticsIdentityStore.shared.anonymousInstallID : "",
             appVersion: version,
             collectsBetaPerformance: AnalyticsBuildPolicy
                 .automaticallyCollectsDictationPerformance(appVersion: version)
@@ -297,10 +320,17 @@ private actor AnalyticsCore {
         }
     }
 
-    func setDetailedAnalyticsEnabled(context: AnalyticsContext) async {
+    func restart(context: AnalyticsContext, discardingStoredData: Bool) async {
         guard self.apply(context) else { return }
         self.activeUploadTask?.cancel()
         self.stopFlushLoop()
+        if discardingStoredData {
+            // The database holds the old install ID and everything not yet sent.
+            self.database = nil
+            if let url = try? self.databaseURL() {
+                try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+            }
+        }
         await self.bootstrap(context: context)
     }
 
@@ -500,7 +530,8 @@ private actor AnalyticsCore {
         context: AnalyticsContext,
         operation: (AnalyticsDatabase, Date) throws -> Void
     ) async {
-        guard context.config.isConfigured else { return }
+        // A context made before a restart may carry a deleted ID; never let it recreate the database.
+        guard self.apply(context), context.config.isConfigured else { return }
         do {
             let database = try self.database(for: context)
             try operation(database, Date())

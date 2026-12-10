@@ -272,8 +272,8 @@ enum SettingsSearchIndex {
         ),
         .init(
             target: .analyticsPrivacy,
-            title: "Share Detailed Anonymous Analytics",
-            terms: ["Analytics Privacy what we collect telemetry data active use weekly opt out"]
+            title: "Share Anonymous Analytics",
+            terms: ["Analytics Privacy what we collect telemetry data active use weekly opt out detailed daily activity installation ID delete tracking"]
         ),
 
         .init(target: .dictation, title: "Dictation", terms: ["typing transcription keyboard preferences"]),

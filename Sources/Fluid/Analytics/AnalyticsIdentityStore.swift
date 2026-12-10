@@ -22,6 +22,12 @@ final class AnalyticsIdentityStore {
         return newID
     }
 
+    /// Forgets this install's ID; the next one is only created if analytics runs again.
+    nonisolated func reset() {
+        self.defaults.removeObject(forKey: Keys.anonymousInstallID)
+        self.defaults.removeObject(forKey: Keys.firstOpenAt)
+    }
+
     /// Returns whether this is the first recorded launch.
     @discardableResult
     nonisolated func ensureFirstOpenRecorded() -> Bool {

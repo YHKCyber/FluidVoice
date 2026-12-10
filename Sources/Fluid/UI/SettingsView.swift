@@ -2448,10 +2448,24 @@ private extension SettingsView {
         }
 
         FluidSettingsGroup(title: "Privacy") {
+            self.switchRow(
+                title: "Share Anonymous Analytics",
+                description: "Send the anonymous daily activity signal and, in beta builds, daily ASR and Fluid Intelligence timing summaries. " +
+                    "When off, FluidVoice sends no analytics at all and deletes anything not yet sent.",
+                isOn: Binding(
+                    get: { self.settings.shareAnalytics },
+                    set: {
+                        self.settings.shareAnalytics = $0
+                        AnalyticsService.shared.setAnalyticsEnabled($0)
+                    }
+                )
+            )
+            .settingsSearchTarget(.analyticsPrivacy)
+
             FluidSettingsRow(
                 title: "Share Detailed Anonymous Analytics",
                 description: "Share anonymous daily feature, insertion performance, onboarding, and model metrics. " +
-                    "When off, FluidVoice still records the anonymous daily activity signal and, in beta builds, daily ASR and Fluid Intelligence timing summaries. " +
+                    "When off, FluidVoice still records the anonymous daily activity signal unless Share Anonymous Analytics is off. " +
                     "Never includes transcription text or prompts."
             ) {
                 HStack(spacing: self.theme.metrics.spacing.md) {
@@ -2459,10 +2473,25 @@ private extension SettingsView {
                         .fluidAction()
                     Toggle("Share Detailed Anonymous Analytics", isOn: self.detailedAnalyticsToggleBinding)
                         .fluidSettingsSwitch()
+                        .disabled(!self.settings.shareAnalytics)
                 }
                 .fixedSize()
             }
-            .settingsSearchTarget(.analyticsPrivacy)
+
+            FluidSettingsRow(
+                title: "Anonymous Installation ID",
+                description: "Delete the random ID that links this Mac's analytics, along with anything not yet sent. " +
+                    "A new ID is created only while analytics is on."
+            ) {
+                Button("Delete ID") {
+                    AnalyticsService.shared.deleteAnonymousID()
+                    self.presentInfoAlert(
+                        title: "Installation ID Deleted",
+                        message: "The anonymous installation ID and unsent analytics were removed from this Mac."
+                    )
+                }
+                .fluidAction()
+            }
         }
     }
 

@@ -22,6 +22,22 @@ final class AnalyticsDatabaseTests: XCTestCase {
         XCTAssertFalse(AnalyticsBuildPolicy.automaticallyCollectsDictationPerformance(appVersion: "unknown"))
     }
 
+    func testDeletingInstallIDCreatesANewOneOnlyWhenAskedAgain() {
+        let defaults = UserDefaults.standard
+        let saved = (defaults.object(forKey: "AnalyticsAnonymousInstallID"), defaults.object(forKey: "AnalyticsFirstOpenAt"))
+        defer {
+            defaults.set(saved.0, forKey: "AnalyticsAnonymousInstallID")
+            defaults.set(saved.1, forKey: "AnalyticsFirstOpenAt")
+        }
+        let store = AnalyticsIdentityStore.shared
+        let oldID = store.anonymousInstallID
+        store.ensureFirstOpenRecorded()
+        store.reset()
+        XCTAssertNil(defaults.object(forKey: "AnalyticsAnonymousInstallID"))
+        XCTAssertNil(store.firstOpenAt)
+        XCTAssertNotEqual(store.anonymousInstallID, oldID)
+    }
+
     func testDictationSummaryIsOneStableLineAndNamesSlowestStage() {
         let line = DictationPerformanceLogSummary.line(
             asrMilliseconds: 52,
